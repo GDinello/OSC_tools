@@ -14,6 +14,10 @@
     <button id="statusBtn" class="status" title="Connection settings">
       <span class="dot" id="statusDot"></span><span id="statusText">Starting…</span>
     </button>
+    <nav class="tabs" role="tablist">
+      <button id="tabControls" class="tab on" role="tab">Controls</button>
+      <button id="tabDevices" class="tab" role="tab" title="Live-style panels for the devices on a track">Devices</button>
+    </nav>
     <div class="spacer"></div>
     <button id="testBtn" title="Send a test message and wait for Ableton to reply">Test</button>
     <button id="syncBtn" title="Ask Ableton for current values" hidden>Sync</button>
@@ -25,6 +29,7 @@
 
   <div id="banner" hidden></div>
   <main id="surface"></main>
+  <main id="devicesView" hidden></main>
   <pre id="monitor" hidden></pre>
 
   <!-- Settings -->
@@ -131,6 +136,7 @@
 
   <input type="file" id="importFile" accept=".json,application/json" hidden>
   <script src="qr.js"></script>
+  <script src="devices.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

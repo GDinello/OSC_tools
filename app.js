@@ -145,15 +145,22 @@ function connectBridge() {
   };
 }
 
-function sendOSC(address, args) {
+function sendOSC(address, args, quiet) {
   if (!address) return;
-  log('out', `${address} ${argText(args)}`);
+  if (!quiet) log('out', `${address} ${argText(args)}`);
   if (wsOk) ws.send(JSON.stringify({ t: 'osc', address, args }));
+}
+// Many messages at once (the Devices tab asks for every parameter): one Monitor line instead of hundreds.
+function sendOSCBatch(msgs) {
+  if (!msgs.length) return;
+  log('out', `${msgs[0].address} … (${msgs.length} messages)`);
+  if (wsOk) ws.send(JSON.stringify({ t: 'batch', msgs }));
 }
 
 function onIncoming(address, args) {
   lastReply = Date.now();
-  log('in', `${address} ${args.map((a) => (typeof a === 'number' && !Number.isInteger(a) ? fmt(a) : JSON.stringify(a))).join(' ')}`);
+  const dev = window.Devices ? Devices.onOSC(address, args) : false;
+  if (dev !== 'quiet') log('in', `${address} ${args.map((a) => (typeof a === 'number' && !Number.isInteger(a) ? fmt(a) : JSON.stringify(a))).join(' ')}`);
   if (address === '/live/test' || testPending) { testPending = false; flashStatus('Ableton replied ✓'); }
   applyFeedback(address, args);
   updateStatus();
@@ -221,8 +228,13 @@ function updateStatus() {
   // Only offer the QR on the computer running the bridge (a phone that's already joined doesn't need it).
   const onBridgeComputer = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || location.protocol === 'https:';
   $('#phoneBtn').hidden = !(state.mode === 'osc' && wsOk && bridgeInfo?.urls?.length && onBridgeComputer);
-  $('#syncBtn').hidden = state.mode !== 'osc' || !syncRequests().length;
+  $('#syncBtn').hidden = state.mode !== 'osc' || !syncRequests().length || currentTab !== 'controls';
+  if (currentTab === 'devices' && window.Devices) {
+    const msg = devicesStatus();
+    if (msg !== lastDevStatus) { lastDevStatus = msg; Devices.setStatus(msg); if (!msg) Devices.reconnect(); }
+  }
 }
+let lastDevStatus = null;
 function showBanner(html) { const b = $('#banner'); b.innerHTML = html; b.hidden = false; }
 function hideBanner() { $('#banner').hidden = true; }
 
@@ -602,6 +614,28 @@ $('#syncBtn').addEventListener('click', () => {
   for (const r of reqs) sendOSC(r.address, r.args);
   flashStatus(`Asked Ableton for ${reqs.length} values`);
 });
+
+// ---------------------------------------------------------------- tabs
+let currentTab = 'controls';
+function devicesStatus() {
+  if (state.mode !== 'osc') return 'The Devices tab uses OSC through the bridge. Switch to OSC in ⚙︎ Settings.';
+  if (!wsOk) return 'Waiting for the OSC bridge…';
+  return '';
+}
+function setTab(tab) {
+  currentTab = tab;
+  $('#tabControls').classList.toggle('on', tab === 'controls');
+  $('#tabDevices').classList.toggle('on', tab === 'devices');
+  $('#surface').hidden = tab !== 'controls';
+  $('#devicesView').hidden = tab !== 'devices';
+  $('#editBtn').hidden = tab !== 'controls';
+  if (state.editing && tab !== 'controls') $('#editBtn').click();
+  if (tab === 'devices') { Devices.show(); Devices.setStatus(devicesStatus()); } else Devices.hide();
+  updateStatus();
+}
+$('#tabControls').addEventListener('click', () => setTab('controls'));
+$('#tabDevices').addEventListener('click', () => setTab('devices'));
+Devices.init({ send: sendOSC, sendBatch: sendOSCBatch });
 
 // ---------------------------------------------------------------- go
 state.layout = loadInitialLayout();

@@ -19,7 +19,7 @@ const { execFileSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
-const WEB_FILES = ['index.html', 'app.js', 'style.css', 'qr.js']; // keep in sync with bridge/osc-bridge.js
+const WEB_FILES = ['index.html', 'app.js', 'style.css', 'qr.js', 'devices.js']; // keep in sync with bridge/osc-bridge.js
 const FUSE = 'NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2';
 const POSTJECT = 'postject@1.0.0-alpha.6';
 const V = process.version;

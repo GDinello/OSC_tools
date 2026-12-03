@@ -103,6 +103,31 @@ AbletonOSC numbers things from **0**, so "Track 1" is `0`. Its full list of addr
 Use it with your own Max for Live patches (`[udpreceive 11000]` → `[route /fader/1 …]`) or any other OSC
 software. Change the port in Settings if needed.
 
+## Devices tab
+
+The **Devices** tab shows the devices on a track laid out the way Live does, so students can work with
+real devices from a phone. It needs AbletonOSC and the bridge (it doesn't work in MIDI mode).
+
+- Choose a track at the top, or press **⇲ Live selection** to jump to the track and device selected in Live.
+  The device chain appears as folded bars; tap one to open it.
+- **EQ Eight:** a frequency curve with numbered points. Drag a point for frequency and gain, and double-tap it
+  to switch the band on or off. Below it are band on/off buttons and filter-type menus, plus Freq, Gain and Q
+  for the selected band.
+- **Compressor:** a transfer curve you drag sideways to set the threshold, plus its knobs and Model menu.
+- **Racks:** the macro knobs, under their names. Eight are shown, or 16 when the last eight have been renamed.
+- **Any other device, including plug-ins:** parameters grouped automatically by name.
+- **More** in a device's title bar lists any parameters the panel doesn't place.
+
+Every move sends a message such as `/live/device/set/parameter/value 0 1 3 0.42`: track, device, parameter,
+value. **Monitor** shows these messages.
+
+How it copes with what AbletonOSC doesn't provide:
+- **Dropdown options:** AbletonOSC doesn't send each dropdown's list of options, so the app uses known lists
+  (EQ filter types, Compressor models) and learns each option's name as Live reports it.
+- **Exact curve dragging:** a curve point is placed by the value Live displays (such as "1.25 kHz"), and
+  AbletonOSC can't set a value that way. The first drag on a new computer can land slightly off. The app learns
+  from what Live reports back and lands exactly after that. What it learns is saved in the browser.
+
 ## Edit mode and share links
 
 1. Press **Edit**, then tap a control. Set its **OSC address**, the **arguments before the value**
@@ -174,6 +199,7 @@ set. That's usually fine in a classroom. Close the bridge when you're done.
 
 ```
 index.html, app.js, style.css   the controller (static, works on GitHub Pages)
+devices.js                      the Devices tab (device panels ported from Stagehand)
 bridge/osc-bridge.js            the bridge (Node.js, no dependencies)
 build/build-sea.js              packages the bridge as a double-clickable app
 .github/workflows/              builds and publishes the apps on GitHub

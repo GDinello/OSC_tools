@@ -29,7 +29,7 @@ const os = require('os');
 let sea = null;
 try { sea = require('node:sea'); if (!sea.isSea()) sea = null; } catch { sea = null; }
 const WEB_ROOT = path.resolve(__dirname, '..');
-const WEB_FILES = ['index.html', 'app.js', 'style.css', 'qr.js']; // keep in sync with build/build-sea.js
+const WEB_FILES = ['index.html', 'app.js', 'style.css', 'qr.js', 'devices.js']; // keep in sync with build/build-sea.js
 function readWebFile(name) {
   if (!WEB_FILES.includes(name)) return null;
   try { return sea ? Buffer.from(sea.getAsset(name)) : fs.readFileSync(path.join(WEB_ROOT, name)); } catch { return null; }

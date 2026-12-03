@@ -102,3 +102,105 @@ input[type=checkbox], input[type=radio] { width: auto; accent-color: #2f6fed; }
   .fader:not(.wide) .val { font-size: 9px; }
   .grid { gap: 6px; }
 }
+
+/* ------------------------------------------------------------------ tabs */
+.tabs { display: flex; background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 2px; gap: 2px; }
+.tabs .tab { border: 0; background: none; padding: 6px 12px; border-radius: 7px; color: var(--dim); font-weight: 600; }
+.tabs .tab.on { background: var(--panel2); color: var(--text); }
+
+/* --------------------------------------------- Devices tab (from Stagehand) */
+#devicesView {
+  flex: 1; overflow: auto; padding: 10px; padding-bottom: max(10px, env(safe-area-inset-bottom));
+  --dv-bg: #2d2d2d; --dv-title: #3a3a3a; --dv-line: #414141; --dv-disp: #181818; --dv-ctl: #1f1f1f;
+  --dv-text: #d2d2d2; --dv-muted: #8f8f8f; --dv-acc: #ff9e2c; --dh: 268px;
+}
+#devicesView button { font: inherit; border: 0; padding: 0; background: none; color: inherit; border-radius: 0; cursor: pointer; }
+#devicesView .dtop { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+#devicesView .dtop .sw { width: 10px; height: 30px; border-radius: 3px; flex: none; }
+#devicesView .tsel { width: auto; min-width: 160px; max-width: 60vw; font-family: inherit; }
+#devicesView .dbtn { padding: 7px 12px; border-radius: 8px; background: var(--panel2); border: 1px solid var(--line); color: var(--text); }
+#devicesView .empty { color: var(--dim); padding: 30px 10px; text-align: center; }
+#devicesView .chain-wrap { overflow-x: auto; padding-bottom: 6px; }
+#devicesView .chain { display: flex; gap: 4px; align-items: stretch; width: max-content; min-width: 100%; }
+#devicesView .fold {
+  width: 30px; flex: none; border-radius: 4px; background: var(--dv-title); color: var(--dv-muted);
+  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 9px 0; font-weight: 600; font-size: 12px;
+}
+#devicesView .fold i { width: 10px; height: 10px; border-radius: 50%; background: #555; flex: none; }
+#devicesView .fold span { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: calc(var(--dh) - 10px); }
+#devicesView .fold:active { background: #474747; }
+#devicesView .dev { background: var(--dv-bg); border-radius: 5px; display: flex; flex-direction: column; color: var(--dv-text); flex: none; box-shadow: 0 0 0 1px #000; }
+#devicesView .dev.loading { min-width: 260px; }
+#devicesView .dev-title { height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 6px; background: var(--dv-title); border-radius: 5px 5px 0 0; }
+#devicesView .dev-title b { font-size: 13px; }
+#devicesView .dev-title .cls { color: var(--dv-muted); font-size: 11px; }
+#devicesView .dev-title .spacer { flex: 1; }
+#devicesView .power { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #252525; color: #666; }
+#devicesView .power svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+#devicesView .power.on { color: #1a1205; background: var(--dv-acc); }
+#devicesView .morebtn { height: 22px; padding: 0 9px; border-radius: 3px; background: #262626; color: var(--dv-muted); font-size: 11px; font-weight: 600; }
+#devicesView .morebtn span { color: var(--dv-text); margin-left: 3px; }
+#devicesView .morebtn.on { background: #555; color: #fff; }
+#devicesView .dev-body { display: flex; height: var(--dh); padding: 8px 0; }
+#devicesView .sec { display: flex; flex-direction: column; padding: 0 10px; border-left: 1px solid var(--dv-line); flex: none; }
+#devicesView .sec:first-child { border-left: 0; }
+#devicesView .sec-t { font-size: 11px; color: var(--dv-muted); height: 14px; margin-bottom: 6px; white-space: nowrap; }
+#devicesView .sec-b { flex: 1; display: flex; gap: 12px; min-height: 0; align-items: stretch; }
+#devicesView .sec.col .sec-b { flex-direction: column; gap: 6px; }
+#devicesView .sec-g {
+  display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+  grid-auto-columns: minmax(62px, max-content); gap: 4px 8px; align-items: center; justify-items: center;
+}
+#devicesView .sec-g.byrow { grid-auto-flow: row; grid-template-rows: none; grid-template-columns: repeat(var(--cols), minmax(62px, max-content)); align-content: space-evenly; }
+#devicesView .knob { display: flex; flex-direction: column; align-items: center; gap: 1px; touch-action: none; cursor: ns-resize; min-width: 0; max-width: 86px; }
+#devicesView .knob svg { width: 38px; height: 38px; }
+#devicesView .knob .kl, #devicesView .knob .kx { max-width: 86px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
+#devicesView .knob .kl { order: -1; color: var(--dv-muted); font-size: 10px; }
+#devicesView .knob .kx { font-size: 10.5px; font-weight: 500; color: var(--dv-text); font-variant-numeric: tabular-nums; }
+#devicesView .knob .kt { stroke: #1c1c1c; }
+#devicesView .knob .kv { stroke: var(--dv-acc); }
+#devicesView .knob .kp { stroke: #e6e6e6; }
+#devicesView .knob.active .kv { stroke: #fff; }
+#devicesView .tgl {
+  min-width: 58px; max-width: 110px; height: 22px; padding: 0 8px; border-radius: 3px; background: var(--dv-ctl);
+  color: var(--dv-muted); font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; touch-action: none; box-shadow: inset 0 0 0 1px #111;
+}
+#devicesView .tgl.on { background: var(--dv-acc); color: #1a1205; }
+#devicesView .nbx, #devicesView .chc { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 58px; max-width: 120px; }
+#devicesView .nbx { touch-action: none; cursor: ns-resize; }
+#devicesView .nl { font-size: 10px; color: var(--dv-muted); max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#devicesView .nv { min-width: 58px; height: 22px; padding: 0 6px; border-radius: 3px; background: var(--dv-ctl); display: grid; place-items: center; font-size: 11px; box-shadow: inset 0 0 0 1px #111; white-space: nowrap; }
+#devicesView .nbx.active .nv { box-shadow: inset 0 0 0 1px var(--dv-acc); }
+#devicesView .cb { height: 22px; max-width: 120px; padding: 0 6px 0 8px; border-radius: 3px; background: var(--dv-ctl); display: flex; align-items: center; gap: 6px; font-size: 11px; box-shadow: inset 0 0 0 1px #111; }
+#devicesView .cb span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#devicesView .cb svg { width: 9px; height: 6px; fill: none; stroke: var(--dv-muted); stroke-width: 1.6; flex: none; }
+#devicesView .disp { background: var(--dv-disp); border-radius: 3px; box-shadow: inset 0 0 0 1px #0c0c0c; flex: none; align-self: flex-start; touch-action: none; }
+#devicesView .disp svg { display: block; max-height: 100%; }
+#devicesView .disp .gl { stroke: #262626; stroke-width: 1; }
+#devicesView .disp .gl1 { stroke: #333; stroke-width: 1; }
+#devicesView .disp .gt { fill: #5d5d5d; font-size: 9px; font-family: system-ui, sans-serif; }
+#devicesView .disp .diag { stroke: #3a3a3a; stroke-dasharray: 3 3; }
+#devicesView .disp .cl { fill: none; stroke: var(--dv-acc); stroke-width: 2; }
+#devicesView .disp .cf { fill: #ff9e2c1f; stroke: none; }
+#devicesView .disp .cs { fill: none; stroke: #ffffff55; stroke-width: 1.2; }
+#devicesView .disp .thr { stroke: #ffffff66; stroke-dasharray: 2 3; }
+#devicesView .disp .lbl { fill: var(--dv-muted); font-size: 10px; font-family: system-ui, sans-serif; }
+#devicesView .disp .h circle { fill: #2a2a2a; stroke: var(--dv-acc); stroke-width: 1.6; }
+#devicesView .disp .h text { fill: var(--dv-text); font-size: 10px; font-weight: 700; text-anchor: middle; font-family: system-ui, sans-serif; }
+#devicesView .disp .h.off circle { stroke: #666; } #devicesView .disp .h.off text { fill: #777; }
+#devicesView .disp .h.sel circle { fill: var(--dv-acc); } #devicesView .disp .h.sel text { fill: #1a1205; }
+#devicesView .bands { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+#devicesView .band { display: flex; flex-direction: column; gap: 3px; align-items: stretch; padding: 3px; border-radius: 4px; }
+#devicesView .band.sel { background: #3a3a3a; }
+#devicesView .band .tgl { min-width: 0; height: 20px; }
+#devicesView .tbtn { height: 22px; border-radius: 3px; background: var(--dv-ctl); display: grid; place-items: center; box-shadow: inset 0 0 0 1px #111; }
+#devicesView .ki { width: 20px; height: 14px; fill: none; stroke: var(--dv-text); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.dv-menu-back { position: fixed; inset: 0; z-index: 80; }
+.dv-menu {
+  position: fixed; min-width: 140px; overflow-y: auto; background: #2a2a2a; border-radius: 6px; padding: 4px;
+  box-shadow: 0 8px 30px #000a, 0 0 0 1px #000; display: flex; flex-direction: column;
+}
+.dv-menu button { text-align: left; padding: 9px 12px; border-radius: 4px; border: 0; background: none; color: #d2d2d2; white-space: nowrap; }
+.dv-menu button.on { background: #ff9e2c; color: #1a1205; }
+@media (max-height: 480px) { #devicesView { --dh: 236px; } #devicesView .sec.col .disp svg { height: 150px; width: auto; } }

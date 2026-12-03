@@ -10,7 +10,7 @@ name: Build bridge apps
 on:
   push:
     branches: [main]
-    paths: [bridge/**, build/**, qr.js, index.html, app.js, style.css, .github/workflows/build-bridge.yml]
+    paths: [bridge/**, build/**, qr.js, devices.js, index.html, app.js, style.css, .github/workflows/build-bridge.yml]
   workflow_dispatch:
 
 permissions:
