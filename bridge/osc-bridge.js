@@ -13,7 +13,7 @@
  *
  * Zero dependencies: only needs Node.js (https://nodejs.org). No npm install.
  *
- * Usage:  node osc-bridge.js [--open] [--http 8080] [--osc-host 127.0.0.1] [--osc-port 11000] [--listen 11001]
+ * Usage:  node osc-bridge.js [--open] [--no-qr] [--http 8080] [--osc-host 127.0.0.1] [--osc-port 11000] [--listen 11001]
  */
 'use strict';
 
@@ -23,6 +23,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const QR = require('../qr.js');
 
 // ---------- settings ----------
 const argv = process.argv.slice(2);
@@ -137,7 +138,7 @@ function wsFrame(str) {
 function send(sock, obj) { if (!sock.destroyed) sock.write(wsFrame(JSON.stringify(obj))); }
 function broadcast(obj) { const f = wsFrame(JSON.stringify(obj)); for (const s of clients) if (!s.destroyed) s.write(f); }
 
-function hello() { return { t: 'hello', target, listen: udp.address().port, clients: clients.size }; }
+function hello() { return { t: 'hello', target, listen: udp.address().port, clients: clients.size, urls: lanUrls() }; }
 
 function handleMessage(sock, text) {
   let m;
@@ -228,15 +229,34 @@ server.on('error', (err) => {
   throw err;
 });
 
+// Local-network addresses for phones, best guess first (home/school Wi-Fi ranges before VPNs and virtual adapters).
+function lanUrls() {
+  const found = [];
+  for (const [name, list] of Object.entries(os.networkInterfaces()))
+    for (const a of list || []) {
+      if (a.family !== 'IPv4' && a.family !== 4) continue;
+      if (a.internal || a.address.startsWith('169.254.')) continue;
+      let score = /^192\.168\./.test(a.address) ? 0 : /^10\./.test(a.address) ? 1 : /^172\.(1[6-9]|2\d|3[01])\./.test(a.address) ? 2 : 3;
+      if (/docker|veth|vmnet|vbox|virtual|vethernet|utun|tun|tap|wsl|hyper-v|zt|tailscale/i.test(name)) score += 10;
+      found.push({ url: `http://${a.address}:${HTTP_PORT}`, score });
+    }
+  return found.sort((x, y) => x.score - y.score).map((f) => f.url);
+}
+
 server.listen(HTTP_PORT, '0.0.0.0', () => {
-  const lan = [];
-  for (const list of Object.values(os.networkInterfaces()))
-    for (const a of list || []) if (a.family === 'IPv4' && !a.internal) lan.push(a.address);
+  const urls = lanUrls();
   console.log('\n  ┌──────────────────────────────────────────────┐');
   console.log('  │  OSC Bridge is running — leave this open!    │');
   console.log('  └──────────────────────────────────────────────┘\n');
-  console.log(`  On this computer, open:   http://localhost:${HTTP_PORT}`);
-  for (const ip of lan) console.log(`  From a phone/tablet:      http://${ip}:${HTTP_PORT}   (same Wi-Fi)`);
+  if (urls.length && !argv.includes('--no-qr')) {
+    console.log('  📱 Phones & tablets: join the same Wi-Fi, then scan:\n');
+    try { console.log(QR.toTerminal(urls[0]).replace(/^/gm, '  ')); } catch (e) { /* URL too long for a QR: just print it */ }
+    console.log(`\n     ${urls[0]}\n`);
+    for (const u of urls.slice(1)) console.log(`     (if that doesn't load, try ${u})`);
+  } else if (!urls.length) {
+    console.log('  (No network found: phones can\'t connect. Join Wi-Fi and restart the bridge.)\n');
+  }
+  console.log(`  💻 On this computer:      http://localhost:${HTTP_PORT}`);
   console.log(`\n  Sending OSC to:           ${target.host}:${target.port}`);
   console.log(`  Listening for replies on: UDP ${LISTEN_PORT}`);
   console.log('\n  Press Ctrl+C to stop.\n');

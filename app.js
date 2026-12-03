@@ -134,7 +134,7 @@ function connectBridge() {
   };
   ws.onmessage = (ev) => {
     let m; try { m = JSON.parse(ev.data); } catch { return; }
-    if (m.t === 'hello') { bridgeInfo = m; updateStatus(); }
+    if (m.t === 'hello') { bridgeInfo = m; updateStatus(); if ($('#phones').open) showPhoneQR(); }
     else if (m.t === 'osc') onIncoming(m.address, m.args);
   };
   ws.onclose = () => {
@@ -218,6 +218,9 @@ function updateStatus() {
   if (Date.now() < flashUntil) { t = flashMsg; cls = 'ok'; }
   dot.className = 'dot ' + cls; txt.textContent = t;
   $('#testBtn').hidden = state.mode !== 'osc';
+  // Only offer the QR on the computer running the bridge (a phone that's already joined doesn't need it).
+  const onBridgeComputer = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || location.protocol === 'https:';
+  $('#phoneBtn').hidden = !(state.mode === 'osc' && wsOk && bridgeInfo?.urls?.length && onBridgeComputer);
   $('#syncBtn').hidden = state.mode !== 'osc' || !syncRequests().length;
 }
 function showBanner(html) { const b = $('#banner'); b.innerHTML = html; b.hidden = false; }
@@ -558,6 +561,18 @@ $('#testBtn').addEventListener('click', () => {
       • Using your own Max for Live patch instead? It doesn't have to reply; check that it receives with the Monitor.`);
   }, 2000);
 });
+function showPhoneQR(url) {
+  const urls = bridgeInfo?.urls || [];
+  url = url || urls[0];
+  if (!url) return;
+  $('#qrBox').innerHTML = QR.toSVG(url);
+  $('#qrUrl').textContent = url;
+  const pick = $('#qrPick');
+  pick.innerHTML = ''; for (const u of urls) pick.add(new Option(u.replace(/^http:\/\//, ''), u));
+  pick.value = url; $('#qrPickWrap').hidden = urls.length < 2;
+}
+$('#qrPick').addEventListener('change', (e) => showPhoneQR(e.target.value));
+$('#phoneBtn').addEventListener('click', () => { showPhoneQR(); $('#phones').showModal(); });
 $('#syncBtn').addEventListener('click', () => {
   const reqs = syncRequests();
   for (const r of reqs) sendOSC(r.address, r.args);

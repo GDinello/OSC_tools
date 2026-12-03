@@ -86,6 +86,9 @@ input[type=checkbox], input[type=radio] { width: auto; accent-color: #2f6fed; }
 .row { display: flex; gap: 10px; align-items: flex-end; } .row.wrap { flex-wrap: wrap; } .row.end { justify-content: flex-end; }
 .hint { margin: 0; font-size: 12px; color: var(--dim); }
 .hint code, #edPreview code { color: #9fd8ff; }
+#qrBox { background: #fff; border-radius: 12px; padding: 8px; width: min(340px, 100%); align-self: center; }
+#qrBox svg { display: block; width: 100%; height: auto; }
+#qrUrl { margin: 0; text-align: center; font: 600 18px ui-monospace, Menlo, Consolas, monospace; word-break: break-all; }
 [hidden] { display: none !important; }
 
 @media (max-width: 600px) {

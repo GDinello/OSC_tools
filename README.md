@@ -49,8 +49,9 @@ The bridge also serves the controller page on the local network, so phones on th
    - Mac, first time only: macOS blocks it, so **right-click → Open → Open**.
    - Windows, first time only: if the firewall asks, click **Allow** (needed for phones).
 3. The controller opens in your browser. Press **Test**; the status should say **"Ableton replied ✓"**.
-4. **Phone or tablet:** connect to the same Wi-Fi and open the `http://…:8080` address shown in the bridge
-   window.
+4. **Phone or tablet:** connect to the same Wi-Fi and **scan the QR code** in the bridge window with the camera.
+   You can also press **📱 Phones** in the controller on the laptop to show a large QR code, which is handy on a
+   projector for the whole class.
 
 Leave the bridge window open while you play. Close it to stop.
 
@@ -119,19 +120,20 @@ That URL is useful for:
   `ws://localhost:8080`. If Chrome asks to allow access to devices on the local network, click Allow;
 - the download link and these instructions.
 
-**Phones and tablets should use the `http://…:8080` address that the bridge prints, not the GitHub Pages URL.**
+**Phones and tablets should scan the bridge's QR code (the `http://…:8080` address), not use the GitHub Pages URL.**
 Browsers don't allow a secure `https://` page to connect to another computer on the local network
 (`ws://192.168…`), only to `localhost`.
 
 ## Bridge options
 
 ```
-node bridge/osc-bridge.js [--open] [--http 8080] [--osc-host 127.0.0.1] [--osc-port 11000] [--listen 11001]
+node bridge/osc-bridge.js [--open] [--no-qr] [--http 8080] [--osc-host 127.0.0.1] [--osc-port 11000] [--listen 11001]
 ```
 
 - `--osc-host` / `--osc-port`: where OSC is sent (you can also change this in the page's Settings).
 - `--listen`: the UDP port for replies. AbletonOSC replies to port 11001.
 - `--http`: the port for the web page and WebSocket.
+- `--no-qr`: don't print the QR code.
 
 **Classroom note:** anyone on the same network who opens the bridge's address can control that computer's Live
 set. That's usually fine in a classroom. Close the bridge when you're done.
@@ -141,6 +143,7 @@ set. That's usually fine in a classroom. Close the bridge when you're done.
 ```
 index.html, app.js, style.css   the controller (static, works on GitHub Pages)
 bridge/osc-bridge.js            the bridge (Node.js, no dependencies)
+qr.js                           small QR code generator, shared by the bridge and the page
 Start-Bridge-Mac.command        double-click launcher (macOS)
 Start-Bridge-Windows.bat        double-click launcher (Windows)
 ```

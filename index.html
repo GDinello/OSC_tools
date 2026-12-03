@@ -17,6 +17,7 @@
     <div class="spacer"></div>
     <button id="testBtn" title="Send a test message and wait for Ableton to reply">Test</button>
     <button id="syncBtn" title="Ask Ableton for current values" hidden>Sync</button>
+    <button id="phoneBtn" title="Show a QR code so phones and tablets can join" hidden>📱 Phones</button>
     <button id="monitorBtn" title="Show sent/received messages">Monitor</button>
     <button id="editBtn" title="Tap a control to change what it sends">Edit</button>
     <button id="settingsBtn" title="Settings">⚙︎</button>
@@ -116,7 +117,20 @@
     </form>
   </dialog>
 
+  <!-- QR code for phones -->
+  <dialog id="phones">
+    <form method="dialog">
+      <h2>Join from a phone or tablet</h2>
+      <p class="hint">1. Connect to the <b>same Wi-Fi</b> as this computer. &nbsp;2. Point the camera at the code. &nbsp;3. Tap the link.</p>
+      <div id="qrBox"></div>
+      <p id="qrUrl"></p>
+      <label id="qrPickWrap" hidden>Doesn't load? Try another network address <select id="qrPick"></select></label>
+      <div class="row end"><button value="close" class="primary">Done</button></div>
+    </form>
+  </dialog>
+
   <input type="file" id="importFile" accept=".json,application/json" hidden>
+  <script src="qr.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
