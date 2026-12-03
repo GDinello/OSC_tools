@@ -226,12 +226,36 @@ function updateStatus() {
 function showBanner(html) { const b = $('#banner'); b.innerHTML = html; b.hidden = false; }
 function hideBanner() { $('#banner').hidden = true; }
 
+// On GitHub Pages (owner.github.io/repo/), link straight to the ready-made bridge apps in the repo's "bridge" release.
+function bridgeDownloads() {
+  const m = location.hostname.match(/^([^.]+)\.github\.io$/);
+  if (!m) return null;
+  const repo = location.pathname.split('/')[1] || `${m[1]}.github.io`;
+  const base = `https://github.com/${m[1]}/${repo}/releases/download/bridge/`;
+  return { mac: base + 'OSC-Bridge-Mac.zip', win: base + 'OSC-Bridge-Windows.exe', linux: base + 'OSC-Bridge-Linux.tar.gz',
+           readme: `https://github.com/${m[1]}/${repo}#readme` };
+}
+const isPhone = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
 function bridgeHelp(url) {
   if (location.protocol === 'https:' && !/\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(url)) return mixedContentHelp(url);
+  const buttons = `<br><button onclick="openSettings()">Settings</button> <button onclick="switchToMidi()">Use MIDI instead (no bridge)</button>`;
+  if (isPhone()) {
+    return `<b>Phones connect through the bridge on the computer running Ableton.</b><br>
+      Start the OSC Bridge app on that computer, then scan the QR code it shows. That opens the controller from the bridge itself.`;
+  }
+  const dl = bridgeDownloads();
+  if (dl) {
+    const win = /Windows/.test(navigator.userAgent), mac = /Mac/.test(navigator.userAgent);
+    const link = (href, label, main) => `<a class="dl${main ? ' main' : ''}" href="${href}">${label}</a>`;
+    return `<b>Start the OSC Bridge app to connect to Ableton.</b> It's one download, with nothing else to install.<br>
+      ${link(dl.mac, '⬇ Mac', mac)} ${link(dl.win, '⬇ Windows', win)} ${link(dl.linux, 'Linux', false)}
+      &nbsp;<a href="${dl.readme}" target="_blank" rel="noopener">First-time setup help</a><br>
+      Double-click the downloaded app and keep its window open. This page connects by itself.${buttons}`;
+  }
   return `<b>Can't reach the OSC bridge</b> at <code>${url}</code>.<br>
-    On the computer running Ableton, double-click <b>Start-Bridge</b> (or run <code>node bridge/osc-bridge.js</code>), then this page connects by itself.<br>
-    Using a phone? Open the <code>http://…:8080</code> address the bridge prints, not this page.
-    <br><button onclick="openSettings()">Settings</button> <button onclick="switchToMidi()">Use MIDI instead (no bridge)</button>`;
+    On the computer running Ableton, start the <b>OSC Bridge</b> app (or run <code>node bridge/osc-bridge.js</code>). This page then connects by itself.<br>
+    Using a phone? Scan the QR code in the bridge window instead of opening this page.${buttons}`;
 }
 function mixedContentHelp(url) {
   return `<b>This https page can't connect to <code>${url}</code>.</b> Browsers only let secure pages reach <code>localhost</code>.<br>

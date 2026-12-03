@@ -1,0 +1,85 @@
+# Builds the double-clickable OSC Bridge apps (Node.js + web page built in) and publishes them
+# to the GitHub release tagged "bridge", so students never need to install Node.js.
+#
+# Download links (stable, always the newest build):
+#   https://github.com/<owner>/<repo>/releases/download/bridge/OSC-Bridge-Mac.zip
+#   https://github.com/<owner>/<repo>/releases/download/bridge/OSC-Bridge-Windows.exe
+#   https://github.com/<owner>/<repo>/releases/download/bridge/OSC-Bridge-Linux.tar.gz
+name: Build bridge apps
+
+on:
+  push:
+    branches: [main]
+    paths: [bridge/**, build/**, qr.js, index.html, app.js, style.css, .github/workflows/build-bridge.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  NODE_VERSION: '22'
+
+jobs:
+  windows-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: node build/build-sea.js win-x64 linux-x64
+      - name: Smoke test, then package
+        run: |
+          cd dist
+          ./OSC-Bridge-linux-x64 --no-open --no-qr --http 18080 & PID=$!; sleep 3
+          curl -fsS http://localhost:18080/ | grep -q "Open OSC Controller"; kill $PID
+          mv OSC-Bridge-win-x64.exe OSC-Bridge-Windows.exe
+          mv OSC-Bridge-linux-x64 OSC-Bridge
+          tar -czf OSC-Bridge-Linux.tar.gz OSC-Bridge
+      - uses: actions/upload-artifact@v4
+        with:
+          name: win-linux
+          path: |
+            dist/OSC-Bridge-Windows.exe
+            dist/OSC-Bridge-Linux.tar.gz
+
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: node build/build-sea.js darwin-arm64 darwin-x64
+      - name: Universal binary (Apple Silicon + Intel), ad-hoc signed, zipped
+        run: |
+          cd dist
+          lipo -create OSC-Bridge-darwin-arm64 OSC-Bridge-darwin-x64 -output OSC-Bridge
+          codesign --sign - --force OSC-Bridge
+          chmod +x OSC-Bridge
+          ./OSC-Bridge --no-open --no-qr --http 18080 & PID=$!; sleep 3
+          curl -fsS http://localhost:18080/ | grep -q "Open OSC Controller"; kill $PID
+          ditto -c -k --keepParent OSC-Bridge OSC-Bridge-Mac.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: dist/OSC-Bridge-Mac.zip
+
+  release:
+    needs: [windows-linux, mac]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Publish to the "bridge" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ls -la out
+          gh release view bridge >/dev/null 2>&1 || gh release create bridge --target "$GITHUB_SHA" \
+            --title "OSC Bridge apps (download these)" \
+            --notes "Double-click to run, no Node.js needed. Mac: OSC-Bridge-Mac.zip. Windows: OSC-Bridge-Windows.exe. See the README for first-run steps."
+          gh release upload bridge out/* --clobber

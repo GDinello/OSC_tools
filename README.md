@@ -16,7 +16,7 @@ have to buy an app: they open a web page and start sending control messages to L
 ## Why is there a "bridge"?
 
 OSC travels over UDP, and **web browsers are not allowed to send UDP.** No web page can send OSC on its own.
-The bridge is a small program (one file, no extra packages) that passes messages along:
+The bridge is a small app that passes messages along. Students download it once and double-click it; it has everything built in.
 
 ```
  phone / laptop browser ──WebSocket──▶  bridge (on the Ableton computer) ──OSC/UDP──▶  Ableton Live
@@ -29,7 +29,15 @@ The bridge also serves the controller page on the local network, so phones on th
 
 ## Student setup (one-time, about 5 minutes)
 
-**1. Install Node.js** (free) from <https://nodejs.org>, using the LTS version.
+**1. Download the OSC Bridge app.** There's nothing to install: it's a single app with everything built in.
+
+| Computer | Download |
+|---|---|
+| Mac (Apple Silicon or Intel) | [**OSC-Bridge-Mac.zip**](../../releases/download/bridge/OSC-Bridge-Mac.zip). Double-click the zip to unzip it. |
+| Windows | [**OSC-Bridge-Windows.exe**](../../releases/download/bridge/OSC-Bridge-Windows.exe) |
+| Linux | [OSC-Bridge-Linux.tar.gz](../../releases/download/bridge/OSC-Bridge-Linux.tar.gz) |
+
+The controller page shows these download buttons too, if the bridge isn't running.
 
 **2. Install AbletonOSC** (free; it lets Live receive OSC):
    1. Download <https://github.com/ideoforms/AbletonOSC> (green **Code** button → **Download ZIP**) and unzip it.
@@ -40,15 +48,23 @@ The bridge also serves the controller page on the local network, so phones on th
    4. Restart Live. In **Settings → Link, Tempo & MIDI**, set a **Control Surface** to **AbletonOSC**.
       (Requires Live 11 or newer.)
 
-**3. Download this controller**: on this repo's GitHub page, **Code → Download ZIP**, then unzip it.
+### First launch: getting past the security warnings
+
+The app isn't signed with a paid Apple or Microsoft certificate, so each computer asks **once**:
+
+- **Mac:** double-click `OSC-Bridge`. macOS says it "could not verify" the app, so click **Done**. Open
+  **System Settings → Privacy & Security**, scroll down, click **Open Anyway** next to OSC-Bridge, and confirm.
+  From then on a double-click just works. (Shortcut for Terminal users:
+  `xattr -d com.apple.quarantine ~/Downloads/OSC-Bridge`)
+- **Windows:** if the browser warns that the file "isn't commonly downloaded", choose **Keep**. When
+  "Windows protected your PC" appears, click **More info → Run anyway**.
+- **Both:** if a firewall or "local network" prompt appears, click **Allow**. Phones need this to connect.
 
 ## Every class
 
 1. Open Ableton Live.
-2. Double-click **`Start-Bridge-Mac.command`** (Mac) or **`Start-Bridge-Windows.bat`** (Windows).
-   - Mac, first time only: macOS blocks it, so **right-click → Open → Open**.
-   - Windows, first time only: if the firewall asks, click **Allow** (needed for phones).
-3. The controller opens in your browser. Press **Test**; the status should say **"Ableton replied ✓"**.
+2. Double-click **OSC-Bridge**. A window opens with a QR code, and the controller opens in your browser.
+3. Press **Test**; the status should say **"Ableton replied ✓"**.
 4. **Phone or tablet:** connect to the same Wi-Fi and **scan the QR code** in the bridge window with the camera.
    You can also press **📱 Phones** in the controller on the laptop to show a large QR code, which is handy on a
    projector for the whole class.
@@ -95,7 +111,7 @@ software. Change the port in Settings if needed.
 3. **⚙︎ → Copy share link** puts the whole layout into a URL. Paste it into your class notes; students who open
    it get your layout. **Export/Import JSON** saves layouts as files.
 
-## MIDI mode (no bridge, no Node.js)
+## MIDI mode (no bridge at all)
 
 If students can't install anything, choose **⚙︎ → MIDI** on the GitHub Pages version of this page. It works in
 **Chrome or Edge on a computer** (Safari has no Web MIDI).
@@ -124,16 +140,32 @@ That URL is useful for:
 Browsers don't allow a secure `https://` page to connect to another computer on the local network
 (`ws://192.168…`), only to `localhost`.
 
+## For the teacher: how the apps are built
+
+`.github/workflows/build-bridge.yml` builds the apps automatically on GitHub whenever the bridge or the page
+changes (or by hand: **Actions → Build bridge apps → Run workflow**). It publishes them to the release named
+**`bridge`**, so the download links above always point to the newest build. The work happens in
+`build/build-sea.js`, which uses Node's
+[single executable applications](https://nodejs.org/api/single-executable-applications.html) feature to bundle
+the Node.js runtime, the bridge and the web page into one file.
+
+To remove the Mac and Windows security warnings for good, the apps would need an Apple Developer ID
+($99/year, plus notarization) and a Windows code-signing certificate. Both can be added to the workflow later.
+
+**Already have Node.js?** You can skip the apps: download this repo and double-click `Start-Bridge-Mac.command`
+or `Start-Bridge-Windows.bat`, or run `node bridge/osc-bridge.js`.
+
 ## Bridge options
 
 ```
-node bridge/osc-bridge.js [--open] [--no-qr] [--http 8080] [--osc-host 127.0.0.1] [--osc-port 11000] [--listen 11001]
+OSC-Bridge  or  node bridge/osc-bridge.js   [--open | --no-open] [--no-qr] [--http 8080] [--osc-host 127.0.0.1] [--osc-port 11000] [--listen 11001]
 ```
 
 - `--osc-host` / `--osc-port`: where OSC is sent (you can also change this in the page's Settings).
 - `--listen`: the UDP port for replies. AbletonOSC replies to port 11001.
 - `--http`: the port for the web page and WebSocket.
 - `--no-qr`: don't print the QR code.
+- `--open` / `--no-open`: whether to open the controller in the browser. The app opens it by default.
 
 **Classroom note:** anyone on the same network who opens the bridge's address can control that computer's Live
 set. That's usually fine in a classroom. Close the bridge when you're done.
@@ -143,7 +175,9 @@ set. That's usually fine in a classroom. Close the bridge when you're done.
 ```
 index.html, app.js, style.css   the controller (static, works on GitHub Pages)
 bridge/osc-bridge.js            the bridge (Node.js, no dependencies)
+build/build-sea.js              packages the bridge as a double-clickable app
+.github/workflows/              builds and publishes the apps on GitHub
 qr.js                           small QR code generator, shared by the bridge and the page
-Start-Bridge-Mac.command        double-click launcher (macOS)
-Start-Bridge-Windows.bat        double-click launcher (Windows)
+Start-Bridge-Mac.command        launcher for people who have Node.js (macOS)
+Start-Bridge-Windows.bat        launcher for people who have Node.js (Windows)
 ```

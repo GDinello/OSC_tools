@@ -11,9 +11,10 @@
  * It also serves the controller web page on your local network, so phones
  * and tablets on the same Wi-Fi can open it.
  *
- * Zero dependencies: only needs Node.js (https://nodejs.org). No npm install.
+ * Zero dependencies. Run it with Node.js, or use the ready-made OSC-Bridge app
+ * (built by .github/workflows/build-bridge.yml), which has Node and the web page built in.
  *
- * Usage:  node osc-bridge.js [--open] [--no-qr] [--http 8080] [--osc-host 127.0.0.1] [--osc-port 11000] [--listen 11001]
+ * Usage:  node osc-bridge.js [--open | --no-open] [--no-qr] [--http 8080] [--osc-host 127.0.0.1] [--osc-port 11000] [--listen 11001]
  */
 'use strict';
 
@@ -23,7 +24,25 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const QR = require('../qr.js');
+
+// When packaged as a single executable app, the web files are embedded "assets" instead of files on disk.
+let sea = null;
+try { sea = require('node:sea'); if (!sea.isSea()) sea = null; } catch { sea = null; }
+const WEB_ROOT = path.resolve(__dirname, '..');
+const WEB_FILES = ['index.html', 'app.js', 'style.css', 'qr.js']; // keep in sync with build/build-sea.js
+function readWebFile(name) {
+  if (!WEB_FILES.includes(name)) return null;
+  try { return sea ? Buffer.from(sea.getAsset(name)) : fs.readFileSync(path.join(WEB_ROOT, name)); } catch { return null; }
+}
+const QR = (() => { const m = { exports: {} }; new Function('module', 'exports', readWebFile('qr.js').toString())(m, m.exports); return m.exports; })();
+
+// Show a message and keep the window open, so double-clicked apps don't vanish before it can be read.
+function fatal(msg) {
+  console.error(msg);
+  if (!sea || !process.stdin.isTTY) process.exit(1);
+  console.error('  Press Enter to close this window.');
+  process.stdin.once('data', () => process.exit(1));
+}
 
 // ---------- settings ----------
 const argv = process.argv.slice(2);
@@ -34,7 +53,7 @@ function opt(name, def) {
 const HTTP_PORT = Number(opt('http', 8080));
 const LISTEN_PORT = Number(opt('listen', 11001)); // where replies from Ableton arrive (AbletonOSC replies to 11001)
 const target = { host: opt('osc-host', '127.0.0.1'), port: Number(opt('osc-port', 11000)) };
-const WEB_ROOT = path.resolve(__dirname, '..');
+const OPEN_BROWSER = argv.includes('--open') || (!!sea && !argv.includes('--no-open'));
 
 // ---------- OSC encode / decode ----------
 function oscString(s) {
@@ -102,10 +121,10 @@ function decodeOSC(buf, out = []) {
 
 // ---------- UDP ----------
 const udp = dgram.createSocket('udp4');
-let udpReady = false;
+let udpReady = false, udpBusy = false;
 udp.on('error', (err) => {
   if (!udpReady && err.code === 'EADDRINUSE') {
-    console.log(`  (port ${LISTEN_PORT} is busy — replies from Ableton won't be shown, sending still works)`);
+    udpBusy = true;
     udp.bind(0);
   } else console.error('UDP error:', err.message);
 });
@@ -201,33 +220,35 @@ function onUpgrade(req, sock) {
 }
 
 // ---------- HTTP (serves the controller page) ----------
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-               '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon',
-               '.webmanifest': 'application/manifest+json' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 
 const server = http.createServer((req, res) => {
-  let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-  if (p.endsWith('/')) p += 'index.html';
-  const file = path.join(WEB_ROOT, path.normalize(p));
-  const ext = path.extname(file);
-  if (!file.startsWith(WEB_ROOT + path.sep) || !MIME[ext] || file.includes(`${path.sep}.`)) {
-    res.writeHead(404); return res.end('Not found');
-  }
-  fs.readFile(file, (err, data) => {
-    if (err) { res.writeHead(404); return res.end('Not found'); }
-    res.writeHead(200, { 'Content-Type': MIME[ext], 'Cache-Control': 'no-cache' });
-    res.end(data);
-  });
+  let name = new URL(req.url, 'http://x').pathname.replace(/^\/+/, '');
+  if (name === '') name = 'index.html';
+  const data = readWebFile(name);
+  if (!data) { res.writeHead(404); return res.end('Not found'); }
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(name)], 'Cache-Control': 'no-cache' });
+  res.end(data);
 });
 server.on('upgrade', onUpgrade);
 server.on('error', (err) => {
   if (err.code === 'EADDRINUSE') {
-    console.error(`\n  Port ${HTTP_PORT} is already in use. Is the bridge already running in another window?`);
-    console.error(`  Close it, or start with a different port:  node osc-bridge.js --http 8081\n`);
-    process.exit(1);
+    if (OPEN_BROWSER) {
+      // Most likely the bridge was double-clicked twice: just show the one that's already running.
+      console.log(`\n  The bridge is already running (port ${HTTP_PORT}). Opening the controller…\n`);
+      openBrowser(); setTimeout(() => process.exit(0), 1500); return;
+    }
+    return fatal(`\n  Port ${HTTP_PORT} is already in use. Is the bridge already running in another window?\n` +
+                 `  Close it, or start with a different port:  --http 8081\n`);
   }
-  throw err;
+  fatal(`\n  Could not start: ${err.message}\n`);
 });
+
+function openBrowser() {
+  const url = `http://localhost:${HTTP_PORT}`;
+  const cmd = process.platform === 'darwin' ? `open "${url}"` : process.platform === 'win32' ? `start "" "${url}"` : `xdg-open "${url}"`;
+  require('child_process').exec(cmd, () => {});
+}
 
 // Local-network addresses for phones, best guess first (home/school Wi-Fi ranges before VPNs and virtual adapters).
 function lanUrls() {
@@ -258,11 +279,8 @@ server.listen(HTTP_PORT, '0.0.0.0', () => {
   }
   console.log(`  💻 On this computer:      http://localhost:${HTTP_PORT}`);
   console.log(`\n  Sending OSC to:           ${target.host}:${target.port}`);
-  console.log(`  Listening for replies on: UDP ${LISTEN_PORT}`);
-  console.log('\n  Press Ctrl+C to stop.\n');
-  if (argv.includes('--open')) {
-    const url = `http://localhost:${HTTP_PORT}`;
-    const cmd = process.platform === 'darwin' ? `open "${url}"` : process.platform === 'win32' ? `start "" "${url}"` : `xdg-open "${url}"`;
-    require('child_process').exec(cmd, () => {});
-  }
+  console.log(udpBusy ? `  (UDP port ${LISTEN_PORT} is busy, so replies from Ableton won't show; sending still works)`
+                      : `  Listening for replies on: UDP ${LISTEN_PORT}`);
+  console.log(`\n  Press Ctrl+C${sea ? ' or close this window' : ''} to stop.\n`);
+  if (OPEN_BROWSER) openBrowser();
 });
