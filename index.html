@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#111318">
+  <title>Open OSC Controller for Ableton</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="topbar">
+    <button id="statusBtn" class="status" title="Connection settings">
+      <span class="dot" id="statusDot"></span><span id="statusText">Starting…</span>
+    </button>
+    <div class="spacer"></div>
+    <button id="testBtn" title="Send a test message and wait for Ableton to reply">Test</button>
+    <button id="syncBtn" title="Ask Ableton for current values" hidden>Sync</button>
+    <button id="monitorBtn" title="Show sent/received messages">Monitor</button>
+    <button id="editBtn" title="Tap a control to change what it sends">Edit</button>
+    <button id="settingsBtn" title="Settings">⚙︎</button>
+  </header>
+
+  <div id="banner" hidden></div>
+  <main id="surface"></main>
+  <pre id="monitor" hidden></pre>
+
+  <!-- Settings -->
+  <dialog id="settings">
+    <form method="dialog">
+      <h2>Settings</h2>
+
+      <fieldset>
+        <legend>How to talk to Ableton</legend>
+        <label class="radio"><input type="radio" name="mode" value="osc" checked>
+          <b>OSC</b>, sent through the bridge app (works on phones and tablets)</label>
+        <label class="radio"><input type="radio" name="mode" value="midi">
+          <b>MIDI</b>, sent straight from this browser (Chrome/Edge on a computer; nothing to install)</label>
+      </fieldset>
+
+      <fieldset data-mode="osc">
+        <legend>OSC</legend>
+        <label>Bridge address <input id="bridgeUrl" placeholder="ws://localhost:8080" autocomplete="off"></label>
+        <div class="row">
+          <label>Send OSC to host <input id="oscHost" value="127.0.0.1" autocomplete="off"></label>
+          <label>port <input id="oscPort" type="number" value="11000"></label>
+        </div>
+        <p class="hint">AbletonOSC listens on port <b>11000</b>. Leave the host as 127.0.0.1 when Ableton runs on the same
+          computer as the bridge.</p>
+      </fieldset>
+
+      <fieldset data-mode="midi">
+        <legend>MIDI</legend>
+        <label>MIDI output <select id="midiOut"><option value="">(none found)</option></select></label>
+        <label>Channel <select id="midiCh"></select></label>
+        <p class="hint">Mac: open <i>Audio MIDI Setup → MIDI Studio → IAC Driver</i>, tick “Device is online”.
+          Windows: install the free <a href="https://www.tobias-erichsen.de/software/loopmidi.html" target="_blank" rel="noopener">loopMIDI</a> and create a port.
+          In Ableton, turn on <i>Remote</i> for that port's input, then use MIDI Map (Cmd/Ctrl+M).</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Layout</legend>
+        <label>Preset <select id="presetSel"></select></label>
+        <div class="row wrap">
+          <button type="button" id="loadPresetBtn">Load preset</button>
+          <button type="button" id="shareBtn">Copy share link</button>
+          <button type="button" id="exportBtn">Export JSON</button>
+          <button type="button" id="importBtn">Import JSON</button>
+        </div>
+        <p class="hint">A <b>share link</b> stores your whole layout in the URL, so you can send students a link that opens your exact setup.</p>
+      </fieldset>
+
+      <div class="row end"><button value="close" class="primary">Done</button></div>
+    </form>
+  </dialog>
+
+  <!-- Edit a control -->
+  <dialog id="editor">
+    <form method="dialog" id="editorForm">
+      <h2 id="edTitle">Edit control</h2>
+      <label>Label <input name="label" autocomplete="off"></label>
+      <div class="ed-single">
+        <label>OSC address <input name="address" placeholder="/fader/1" autocomplete="off" spellcheck="false"></label>
+        <label>Arguments before the value <input name="args" placeholder="e.g. 0   (track number)" autocomplete="off" spellcheck="false"></label>
+        <div class="row">
+          <label>Min <input name="min" type="number" step="any"></label>
+          <label>Max <input name="max" type="number" step="any"></label>
+          <label class="check"><input type="checkbox" name="int"> Whole numbers</label>
+        </div>
+        <div class="ed-push row wrap">
+          <label class="check"><input type="checkbox" name="sendValue"> Send a value (min/max)</label>
+          <label class="check"><input type="checkbox" name="release"> Also send on release</label>
+        </div>
+      </div>
+      <div class="ed-xy">
+        <label class="check"><input type="checkbox" name="combined"> Send X and Y together as one message</label>
+        <div class="ed-axis" data-axis="x">
+          <h3>X (left ↔ right)</h3>
+          <label>OSC address <input name="x.address" autocomplete="off" spellcheck="false"></label>
+          <label>Arguments before the value <input name="x.args" autocomplete="off" spellcheck="false"></label>
+          <div class="row"><label>Min <input name="x.min" type="number" step="any"></label><label>Max <input name="x.max" type="number" step="any"></label></div>
+        </div>
+        <div class="ed-axis" data-axis="y">
+          <h3>Y (bottom ↕ top)</h3>
+          <label>OSC address <input name="y.address" autocomplete="off" spellcheck="false"></label>
+          <label>Arguments before the value <input name="y.args" autocomplete="off" spellcheck="false"></label>
+          <div class="row"><label>Min <input name="y.min" type="number" step="any"></label><label>Max <input name="y.max" type="number" step="any"></label></div>
+        </div>
+      </div>
+      <p class="hint" id="edPreview"></p>
+      <div class="row end">
+        <button value="cancel">Cancel</button>
+        <button value="save" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <input type="file" id="importFile" accept=".json,application/json" hidden>
+  <script src="app.js"></script>
+</body>
+</html>
